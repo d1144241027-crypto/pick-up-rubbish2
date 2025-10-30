@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDGs 性別平權整合遊戲</title>
+<style>
+body { margin:0; font-family: Arial, sans-serif; background:#f0f8ff; }
+#header { display:flex; justify-content:space-between; padding:10px; background:#87cefa; color:white; }
+#instructions, #gameArea, #result, #certificate { display:none; text-align:center; padding:20px; }
+.center-btn { margin-top:20px; padding:10px 20px; font-size:16px; cursor:pointer; background:#87cefa; color:white; border:none; border-radius:5px; }
+.gameArea { position:relative; width:90%; max-width:900px; height:500px; margin:20px auto; border:2px solid #87cefa; background:#e0ffff; }
+.balloon, .flower { position:absolute; width:50px; height:70px; font-size:40px; cursor:pointer; text-align:center; line-height:70px; }
+.questionBox, .dragBox { position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:white; border:2px solid #87cefa; padding:20px; border-radius:10px; z-index:1000; }
+button.option { display:block; margin:10px 0; padding:8px 12px; border:none; border-radius:5px; cursor:pointer; background:#87cefa; color:white; }
+.dragContainer { display:flex; justify-content:space-around; margin-top:20px; }
+.dragItem { padding:5px 10px; margin:5px; background:#87cefa; color:white; border-radius:5px; cursor:grab; }
+.dropZone { width:45%; min-height:100px; border:2px dashed #87cefa; border-radius:10px; padding:10px; }
+#certificateBox { border:2px solid #87cefa; padding:50px; margin:20px; background:white; }
+</style>
+</head>
+<body>
+
+<div id="header">
+    <div id="title">SDGs 性別平權</div>
+    <div id="score">答對題數：<span id="scoreCount">0</span></div>
+</div>
+
+<div id="instructions">
+    <h2>遊戲說明</h2>
+    <p>
+    ☆第一關：點選熱氣球，每個熱氣球有一題單選題。<br>
+    ☆第二關：點選花朵，將行為或語句拖進「性別平等 / 不平等」框。<br>
+    ☆全部答對8題(含)以上可前往下一關。<br>
+    ☆完成全部關卡後，可製作個人的過關證書。
+    </p>
+    <button id="startBtn" class="center-btn">開始遊戲</button>
+</div>
+
+<div id="gameArea"></div>
+
+<div id="result">
+    <h2 id="resultText"></h2>
+    <button id="retryBtn" class="center-btn" style="display:none;">重新挑戰</button>
+    <button id="nextBtn" class="center-btn" style="display:none;">下一關</button>
+</div>
+
+<div id="certificate">
+    <h2>學習證書</h2>
+    <div id="certificateBox">
+        <p>恭喜 <span id="certName"></span></p>
+        <p>取得「SDGs 性別平權小達人」稱號</p>
+    </div>
+    <input type="text" id="nameInput" placeholder="請輸入姓名">
+    <br>
+    <button id="downloadCert" class="center-btn">下載證書</button>
+</div>
+
+<script>
+// --- 全域設定 ---
+let score=0;
+let answered=0;
+let level=1;
+
+// 第一關題目
+const q1 = [
+    {q:"性別平等是什麼？", options:["男女皆有機會","只給男性"], answer:0},
+    {q:"誰可以參與育兒假？", options:["男性與女性皆可","只有女性"], answer:0},
+    {q:"公司升遷應該依？", options:["能力與表現","性別"], answer:0},
+    {q:"教育機會應該給？", options:["男女皆可","只有男生"], answer:0},
+    {q:"家務分工應？", options:["共同分擔","女性負責"], answer:0},
+    {q:"領導職位應？", options:["依能力","只升男性"], answer:0},
+    {q:"會議發言應？", options:["鼓勵男女皆發言","只給男性"], answer:0},
+    {q:"薪資應？", options:["同工同酬","男性較高"], answer:0},
+    {q:"招聘工作應？", options:["依能力選","只招男性"], answer:0},
+    {q:"參加運動比賽？", options:["男女皆可","僅限男性"], answer:0}
+];
+
+// 第二關題目，每個花朵兩個觀念
+const q2 = [
+    {flower:"🌸", items:["男性也可以做家務","女性應該只負責家務"], correct:["性別平等","性別不平等"]},
+    {flower:"🌼", items:["女性可擔任領導","男性一定要當領導"], correct:["性別平等","性別不平等"]},
+    {flower:"🌷", items:["同工同酬","男性薪資較高"], correct:["性別平等","性別不平等"]}
+];
+
+const gameArea = document.getElementById("gameArea");
+document.getElementById("instructions").style.display="block";
+
+document.getElementById("startBtn").addEventListener("click",()=>{
+    document.getElementById("instructions").style.display="none";
+    startLevel1();
+});
+
+// ================= 第一關 =================
+function startLevel1(){
+    level=1;
+    answered=0;
+    score=0;
+    document.getElementById("scoreCount").textContent=score;
+    gameArea.innerHTML="";
+    gameArea.style.display="block";
+    q1.forEach((q,i)=>{
+        const b = document.createElement("div");
+        b.className="balloon";
+        b.textContent="🎈";
+        b.style.top=Math.random()*(gameArea.clientHeight-70)+"px";
+        b.style.left=Math.random()*(gameArea.clientWidth-50)+"px";
+        b.addEventListener("click",()=>showQuestion(i,b));
+        gameArea.appendChild(b);
+    });
+}
+
+function showQuestion(i,balloon){
+    balloon.style.display="none";
+    const box = document.createElement("div");
+    box.className="questionBox";
+    box.innerHTML=`<h3>${q1[i].q}</h3>`;
+    q1[i].options.forEach((opt,j)=>{
+        const btn = document.createElement("button");
+        btn.className="option";
+        btn.textContent=opt;
+        btn.addEventListener("click",()=>{
+            if(j===q1[i].answer) score++;
+            answered++;
+            document.getElementById("scoreCount").textContent=score;
+            box.remove();
+            if(answered===q1.length) showResult();
+        });
+        box.appendChild(btn);
+    });
+    gameArea.appendChild(box);
+}
+
+function showResult(){
+    gameArea.style.display="none";
+    const resultDiv = document.getElementById("result");
+    resultDiv.style.display="block";
+    if(score<8){
+        document.getElementById("resultText").textContent=`挑戰結束，答對 ${score} 題，請重新挑戰！`;
+        document.getElementById("retryBtn").style.display="inline-block";
+        document.getElementById("nextBtn").style.display="none";
+    } else {
+        document.getElementById("resultText").textContent=`恭喜！答對 ${score} 題，可以進入下一關！`;
+        document.getElementById("nextBtn").style.display="inline-block";
+        document.getElementById("retryBtn").style.display="none";
+    }
+}
+
+document.getElementById("retryBtn").addEventListener("click",()=>startLevel1());
+document.getElementById("nextBtn").addEventListener("click",()=>{
+    document.getElementById("result").style.display="none";
+    startLevel2();
+});
+
+// ================= 第二關 =================
+function startLevel2(){
+    level=2;
+    answered=0;
+    gameArea.innerHTML="";
+    gameArea.style.display="block";
+    q2.forEach((q,idx)=>{
+        const f = document.createElement("div");
+        f.className="flower";
+        f.textContent=q.flower;
+        f.style.top= (Math.random()*200 + 250)+"px"; //下半部
+        f.style.left= Math.random()*(gameArea.clientWidth-50)+"px";
+        f.addEventListener("click",()=>showDragQuestion(idx,f));
+        gameArea.appendChild(f);
+    });
+}
+
+function showDragQuestion(idx,flower){
+    flower.style.display="none";
+    const q = q2[idx];
+    const box = document.createElement("div");
+    box.className="dragBox";
+    box.innerHTML=`<h3>將行為或語句拖進正確框中</h3>
+    <div class="dragContainer">
+        <div id="equal${idx}" class="dropZone">性別平等</div>
+        <div id="unequal${idx}" class="dropZone">性別不平等</div>
+    </div>`;
+    q.items.forEach((item,i)=>{
+        const div = document.createElement("div");
+        div.className="dragItem";
+        div.draggable=true;
+        div.textContent=item;
+        div.addEventListener("dragstart",(e)=>e.dataTransfer.setData("text",i));
+        box.appendChild(div);
+    });
+    gameArea.appendChild(box);
+
+    // 允許拖放
+    const equalZone = box.querySelector("#equal"+idx);
+    const unequalZone = box.querySelector("#unequal"+idx);
+
+    [equalZone,unequalZone].forEach(zone=>{
+        zone.addEventListener("dragover",e=>e.preventDefault());
+        zone.addEventListener("drop",(e)=>{
+            const i = e.dataTransfer.getData("text");
+            const item = q.items[i];
+            const div = box.querySelectorAll(".dragItem")[i];
+            zone.appendChild(div);
+            //檢查答案
+            if((zone.id=="equal"+idx && q.correct[i]=="性別平等") ||
+               (zone.id=="unequal"+idx && q.correct[i]=="性別不平等")){
+                score++;
+            }
+            answered++;
+            document.getElementById("scoreCount").textContent=score;
+            if(answered===q2.length*2){
+                box.remove();
+                showLevel2Result();
+            }
+        });
+    });
+}
+
+// 第二關結束
+function showLevel2Result(){
+    gameArea.style.display="none";
+    const resultDiv = document.getElementById("result");
+    resultDiv.style.display="block";
+    let levelText="";
+    if(score<=3) levelText="再加油";
+    else if(score<=7) levelText="進步中";
+    else levelText="平權達人";
+    document.getElementById("resultText").textContent=`完成挑戰！您的等級：${levelText}`;
+    if(levelText=="平權達人"){
+        document.getElementById("nextBtn").style.display="inline-block";
+        document.getElementById("nextBtn").textContent="製作證書";
+        document.getElementById("nextBtn").onclick=()=>showCertificate();
+        document.getElementById("retryBtn").style.display="none";
+    } else {
+        document.getElementById("retryBtn").style.display="inline-block";
+        document.getElementById("nextBtn").style.display="none";
+        document.getElementById("retryBtn").onclick=()=>startLevel1();
+    }
+}
+
+// ================= 證書 =================
+function showCertificate(){
+    document.getElementById("result").style.display="none";
+    document.getElementById("certificate").style.display="block";
+}
+
+document.getElementById("downloadCert").addEventListener("click",()=>{
+    const name = document.getElementById("nameInput").value || "匿名";
+    document.getElementById("certName").textContent = name;
+    window.print();
+});
+</script>
+
+</body>
+</html>
